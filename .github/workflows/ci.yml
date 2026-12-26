@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc release, os: ubuntu-24.04, cxx: g++, preset: release }
+          - { name: gcc sanitizers, os: ubuntu-24.04, cxx: g++, preset: sanitize }
+          - { name: clang release, os: ubuntu-24.04, cxx: clang++, preset: release }
+          - { name: clang sanitizers, os: ubuntu-24.04, cxx: clang++, preset: sanitize }
+          - { name: macos release, os: macos-latest, cxx: clang++, preset: release }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DTTT_WERROR=ON
+      - run: cmake --build --preset ${{ matrix.preset }} --parallel
+      - run: ctest --preset ${{ matrix.preset }}
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset fuzz -DTTT_WERROR=ON
+      - run: cmake --build --preset fuzz --parallel
+      - run: scripts/fuzz.sh build/fuzz 60
+
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: find include tools tests fuzz -name '*.[ch]pp' | xargs clang-format --dry-run --Werror
