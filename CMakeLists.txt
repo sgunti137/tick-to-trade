@@ -50,6 +50,7 @@ if(TTT_BUILD_TESTS)
     tests/file_reader_test.cpp
     tests/reference_book_test.cpp
     tests/market_test.cpp
+    tests/moldudp64_test.cpp
     tests/differential_test.cpp)
   target_link_libraries(ttt_tests PRIVATE ttt ttt_warnings GTest::gtest_main)
   gtest_discover_tests(ttt_tests)
